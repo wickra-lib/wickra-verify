@@ -213,6 +213,7 @@ repository and the documentation site:
 
 - **Repository:** <https://github.com/wickra-lib/wickra-verify>
 - **Docs** (guides, spec reference, cookbook): <https://verify.wickra.org>
+- **C and C++ API page:** <https://verify.wickra.org/api/c>
 - **Runnable example:** [`examples/c/`](https://github.com/wickra-lib/wickra-verify/tree/main/examples/c)
 
 Wickra Verify ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any

@@ -115,6 +115,7 @@ repository and the documentation site:
 
 - **Repository:** <https://github.com/wickra-lib/wickra-verify>
 - **Docs** (guides, spec reference, cookbook): <https://verify.wickra.org>
+- **Go API page:** <https://verify.wickra.org/api/go>
 - **Runnable example:** [`examples/go/`](https://github.com/wickra-lib/wickra-verify/tree/main/examples/go)
 
 Wickra Verify ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
