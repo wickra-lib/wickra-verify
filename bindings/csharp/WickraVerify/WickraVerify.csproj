@@ -14,7 +14,7 @@
     <Authors>kingchenc</Authors>
     <Description>Verify any backtest for .NET over the Wickra C ABI: recompute a claimed backtest report with the deterministic Wickra engine and confirm or refute it field by field.</Description>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/wickra-lib/wickra-verify</PackageProjectUrl>
+    <PackageProjectUrl>https://verify.wickra.org</PackageProjectUrl>
     <RepositoryUrl>https://github.com/wickra-lib/wickra-verify</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>trading;backtest;verify;determinism;blake3;ffi;native</PackageTags>

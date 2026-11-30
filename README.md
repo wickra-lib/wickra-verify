@@ -37,6 +37,8 @@ same deterministic backtest engine and ten-language binding surface as
 [wickra-backtest](https://github.com/wickra-lib/wickra-backtest),
 [wickra-proof](https://github.com/wickra-lib/wickra-proof) and the rest.
 
+**Site:** [verify.wickra.org](https://verify.wickra.org) — install per language, API pages, benchmarks · **Core docs:** [docs.wickra.org](https://docs.wickra.org) — the indicator catalogue the products share.
+
 `wickra-verify` takes a **claim** — a strategy spec, the candle data it was run
 over, and the `BacktestReport` someone says that run produced — and **recomputes
 the report** with the pinned [`wickra-backtest`](https://github.com/wickra-lib/wickra-backtest)

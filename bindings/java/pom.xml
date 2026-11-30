@@ -11,7 +11,7 @@
 
   <name>wickra-verify</name>
   <description>Verify any backtest for the JVM over the Wickra C ABI (FFM/Panama): recompute a claimed backtest report with the deterministic Wickra engine and confirm or refute it field by field.</description>
-  <url>https://github.com/wickra-lib/wickra-verify</url>
+  <url>https://verify.wickra.org</url>
 
   <licenses>
     <license>
