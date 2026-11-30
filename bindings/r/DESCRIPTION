@@ -8,7 +8,7 @@ Description: R bindings for wickra-verify over its C ABI hub: create a Verifier,
     confirm or refute it field by field - the same protocol as the CLI and every
     other binding.
 License: MIT + file LICENSE | Apache License 2.0
-URL: https://github.com/wickra-lib/wickra-verify
+URL: https://verify.wickra.org, https://github.com/wickra-lib/wickra-verify
 BugReports: https://github.com/wickra-lib/wickra-verify/issues
 Encoding: UTF-8
 NeedsCompilation: yes
