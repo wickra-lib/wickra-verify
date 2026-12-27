@@ -45,8 +45,10 @@ consumers (C, C++, C#, Go, Java, R) call into the same `cdylib`.
 - **Fuzz targets** (`fuzz/`) — parse/compare/canonicalize/verify never panic;
   canonicalization is a fixed point; an honest claim over any bounded price path
   always confirms and is deterministic on repeat.
-- **CI** runs the full binding matrix across Linux, macOS and Windows on every
-  change, so a determinism regression in any language on any OS fails the build.
+- **CI** runs the full binding matrix on Linux and Windows for a pull request and
+  on macOS as well once it is merged. A release publishes only from a merged commit
+  that passed on all three, so a determinism regression in any language on any OS
+  stops it.
 
 ## Engine-version binding
 
