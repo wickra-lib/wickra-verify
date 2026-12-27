@@ -1124,7 +1124,7 @@ jobs:
           fail_on_unmatched_files: false
           draft: true
           body: |
-            wickra-verify ${{ github.ref_name }} — verify-of-backtest determinism: a canonical `(spec, data)` reduces to a byte-identical blake3 hash in every language, with a prove/verify CLI. Native Rust, Python, Node.js, WASM plus a C ABI hub for C, C++, C#, Go, Java, R.
+            wickra-verify ${{ github.ref_name }} — check a claimed backtest: it takes a strategy spec, the candles and the report someone says they give, runs the backtest again and confirms or refutes the claim, naming every figure that differs. Native Rust, Python, Node.js, WASM plus a C ABI hub for C, C++, C#, Go, Java, R — every binding returns the byte-identical verdict.
 
             ### Install
 
