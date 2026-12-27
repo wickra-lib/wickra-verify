@@ -135,6 +135,6 @@ cargo run -p wickra-verify-cli -- \
 ```
 
 ```text
-REFUTED: 1 field(s) disagree with the recomputed report (engine 0.2.3):
+REFUTED: 1 field(s) disagree with the recomputed report (engine 0.2.4):
   fees_paid: claimed 99999, actual 9.815653535959473 (delta -99989.18434646)
 ```
