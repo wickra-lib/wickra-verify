@@ -13,42 +13,28 @@
 
 **Part of the [Wickra ecosystem](https://github.com/wickra-lib) — for R. `install.packages("wickraverify", repos = "https://wickra-lib.r-universe.dev")` — over the C ABI via `.Call`, prebuilt library fetched on install.**
 
-Recompute a claimed backtest report with the deterministic Wickra engine and
-confirm or refute it, from R over the Wickra C ABI hub (`.Call`). A doctored
-`claimed_report` cannot pass, because verification recomputes rather than
-trusting the supplied numbers.
+For reviewers: a paper reports a backtest, its strategy and its prices are public, and
+you want to know whether the table is what they give. One call recomputes it.
 
 ## Install
-
-From r-universe:
 
 ```r
 install.packages("wickraverify", repos = "https://wickra-lib.r-universe.dev")
 ```
 
-The package's `configure` downloads the prebuilt C ABI library for this exact
-version from the GitHub release and bundles it, so an ordinary install needs
-nothing but a C toolchain (Rtools on Windows) for the thin `.Call` glue layer. To
-build against a local checkout instead, point it at the header and library with
-the environment variables below.
-
-The package compiles a small C shim against the wickra-verify C ABI. Point it at
-the C ABI header and shared library via environment variables:
+This compiles a few lines of C (Rtools on Windows) and downloads the verifier of the same
+version. One from your own checkout is used instead when these are set:
 
 ```sh
-cargo build -p wickra-verify-c            # build the native C ABI library
+cargo build -p wickra-verify-c --release
 export WKVERIFY_INC=/path/to/bindings/c/include
-export WKVERIFY_LIB=/path/to/target/release
+export WKVERIFY_LIB=/path/to/target/release     # also on LD_LIBRARY_PATH, or PATH on Windows
 R CMD INSTALL bindings/r
 ```
 
-At run time the loader must find the shared library
-(`LD_LIBRARY_PATH` / `DYLD_LIBRARY_PATH`, or `PATH` on Windows).
-
 ## Quick start
 
-Everything goes through a verifier handle driven by JSON commands — the same
-command protocol every Wickra binding shares.
+The three parts are JSON text, for example from `readLines` on the authors' files:
 
 ```r
 library(wickraverify)
@@ -66,39 +52,24 @@ cat(verdict)  # the full Verdict as JSON
 
 ### Commands
 
-| `cmd`          | Payload            | Response                                |
-|----------------|--------------------|-----------------------------------------|
-| `verify`       | `{claim, data?}`   | the full `Verdict`                      |
-| `explain`      | `{verdict}`        | `{ok:true,text:...}`                    |
-| `canonicalize` | `{value}`          | `{ok:true,canonical:...}`              |
-| `version`      | —                  | `{version:...,engine_version:...}`     |
-
-For `files`-kind claims, supply the candle data under a top-level `data` key;
-`inline` claims carry their data already.
-
-Domain errors (a bad claim, an unknown command) come back in-band as
-`{ok:false,error:...}`; only null/UTF-8/panic conditions raise an R error.
+Pass the verdict to `explain` for a sentence you can quote in a review. Its fields, and
+the place for prices that are not inside the claim, are in
+[VERDICT.md](https://github.com/wickra-lib/wickra-verify/blob/main/docs/VERDICT.md#the-commands-of-a-verifier).
+R raises an error only for a broken call; a strategy that cannot be run is reported in
+the string, as `"ok":false`.
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of R's native `.Call` interface over the C ABI, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-verify/blob/main/BENCHMARKS.md).
+Twenty years of daily prices are about 5 000 bars, and the core judges a claim over them
+in some 79 ms, 89 with ten indicators. The package has it done twice per call, the first
+time only to size the string, so expect double
+([BENCHMARKS.md](https://github.com/wickra-lib/wickra-verify/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-verify>
-- **Docs** (guides, spec reference, cookbook): <https://verify.wickra.org>
-- **Runnable example:** [`examples/r/`](https://github.com/wickra-lib/wickra-verify/tree/main/examples/r)
-
-Wickra Verify ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **R API page:** <https://verify.wickra.org/api/r>
+- **Example:** [`examples/r/verify.R`](https://github.com/wickra-lib/wickra-verify/blob/main/examples/r/verify.R)
+- **Candles, strategy and report as JSON:** [CLAIM_FORMAT.md](https://github.com/wickra-lib/wickra-verify/blob/main/docs/CLAIM_FORMAT.md)
 
 ## Security
 

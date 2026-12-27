@@ -1,26 +1,25 @@
 # Fuzzing Wickra Verify
 
-[`cargo-fuzz`](https://rust-fuzz.github.io/book/cargo-fuzz.html) harnesses for the parsing and stateful entry points of Wickra Verify. Fuzzing requires a nightly Rust toolchain; CI runs every target for 30 seconds on the family's pinned `nightly-2026-07-01`.
+A claim comes from somebody who may want to cheat, so everything in it is hostile until
+it is recomputed. Three [cargo-fuzz](https://rust-fuzz.github.io/book/cargo-fuzz.html)
+targets throw bytes at the parts that read it; the fourth makes sure honest people are
+believed.
 
 ## Setup
 
 ```bash
 cargo install cargo-fuzz
-rustup toolchain install nightly-2026-07-01
+rustup toolchain install nightly-2026-07-01     # what the fuzz job of ci.yml uses
 ```
-
-The date is the family's fuzz nightly, pinned in `ci.yml`: a rolling `nightly`
-regressed with a codegen ICE unrelated to this code, so every repository moves
-the date together, on purpose.
 
 ## Targets
 
 | Target | What it exercises |
 | --- | --- |
-| `claim_parse` | The parsing surface: arbitrary bytes are parsed as a `Claim` (JSON and TOML) and as a verifier `Config`. |
-| `compare_reports` | The field-by-field comparator. |
-| `canonicalize` | The canonicalizer — the determinism moat wickra-verify-core shares with wickra-proof. |
-| `verify_roundtrip` | The verify contract with genuine inputs. |
+| `claim_parse` | Arbitrary bytes as a `Claim`, in JSON and in TOML, and as a `Config`. |
+| `compare_reports` | Any two JSON values under a range of tolerances. A value must equal itself, and swapping the two may change only the sign of the delta. |
+| `canonicalize` | Any JSON value. Its canonical form must canonicalize to itself. |
+| `verify_roundtrip` | Random but valid candles under a fixed strategy: the true report must verify, twice, without a mismatch. |
 
 ## Run
 
@@ -32,12 +31,11 @@ cargo +nightly-2026-07-01 fuzz run --target x86_64-unknown-linux-gnu canonicaliz
 cargo +nightly-2026-07-01 fuzz run --target x86_64-unknown-linux-gnu verify_roundtrip
 ```
 
-Each run continues until a crash is found or it is interrupted. A short
-time-boxed smoke run is what CI does:
+They run until you stop them. CI stops each after half a minute:
 
 ```bash
 cargo +nightly-2026-07-01 fuzz run --target x86_64-unknown-linux-gnu claim_parse -- -max_total_time=30
 ```
 
-The expectation for every target is that it never panics: malformed or
-adversarial input must surface as an `Err` or an in-band error, never a crash.
+A claim that cannot be read is an `Err`. A crash would be a way to keep a verdict from
+being spoken.

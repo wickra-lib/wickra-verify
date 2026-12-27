@@ -1,9 +1,10 @@
 # Wickra Verify — C / C++ examples
 
-The Wickra Verify C ABI is a single shared/static library plus a generated header
-([`bindings/c/include/wickra_verify.h`](../../bindings/c/include/wickra_verify.h)). Any C-capable
-language links against the same artifact; these examples show the plain-C path
-and, through [`wickra_verify.hpp`](../../bindings/c/include/wickra_verify.hpp), the C++ one.
+A claim checked in a single file and without a JSON parser: the strategy, twelve
+candles and the doctored report stand in `verify.c` as string constants. `verify.cpp`
+does it with `std::string`. Both use the C functions of
+[`wickra_verify.h`](../../bindings/c/include/wickra_verify.h) directly; a RAII class for
+C++ is in [`wickra_verify.hpp`](../../bindings/c/include/wickra_verify.hpp).
 
 ## Build the library
 
@@ -12,16 +13,6 @@ From the workspace root:
 ```sh
 cargo build -p wickra-verify-c --release
 ```
-
-This produces, in `target/release/`:
-
-| Platform | Shared library | Link target |
-|----------|----------------|-------------|
-| Linux    | `libwickra_verify.so`     | `-lwickra_verify` |
-| macOS    | `libwickra_verify.dylib`  | `-lwickra_verify` |
-| Windows (MSVC) | `wickra_verify.dll` | `wickra_verify.dll.lib` (import lib) |
-
-A static library (`libwickra_verify.a` / `wickra_verify.lib`) is emitted alongside.
 
 ## Build and run the examples
 
@@ -48,12 +39,12 @@ gcc examples/c/verify.c -I bindings/c/include target/release/wickra_verify.dll -
 
 | Example | What it does |
 |---------|--------------|
-| `verify.c` | A minimal C example: submit a claim to the wickra-verify C ABI whose report |
-| `verify.cpp` | A minimal C++ example: submit a claim to the wickra-verify C ABI whose report has been doctored, and assert that verification refutes it. |
+| `verify.c` | Asks for the length of the verdict, allocates, asks again, and looks for `"matches":false`. |
+| `verify.cpp` | The two calls wrapped in one function that returns a string. |
+| `golden_test.c` | A test, not an example: the verdicts of [`golden/`](../../golden), compared byte for byte. |
 
 ## Usage shape
 
-Every call follows the same handle discipline: construct from a spec JSON, drive
-with command JSON, read the response, free the handle exactly once. `wickra_verify.h` is
-the whole contract; the C++ header, where one ships, wraps the handle in a
-move-only RAII type. See [`bindings/c/README.md`](../../bindings/c/README.md).
+Exit code 0 means the doctored claim was refuted, as it should be. For a check of your
+own turn that round: succeed on `"matches":true`. The negative return codes are in
+[`bindings/c/README.md`](../../bindings/c/README.md).

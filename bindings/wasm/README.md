@@ -13,10 +13,9 @@
 
 **Part of the [Wickra ecosystem](https://github.com/wickra-lib) — for WASM. `npm install wickra-verify-wasm` — pure WebAssembly, runs anywhere a modern JS engine does.**
 
-Recompute a claimed backtest report with the deterministic Wickra engine and
-confirm or refute it, compiled to WebAssembly for the browser (and any WASM
-host). A doctored `claimed_report` cannot pass, because verification recomputes
-rather than trusting the supplied numbers. Built with [wasm-bindgen].
+Put a *Check this yourself* button next to a published backtest. The visitor's browser
+runs the strategy over the candles again; neither has to leave the page, and your server
+has no say in the verdict.
 
 The backtest engine runs sequentially under WASM (no thread pool in a browser
 sandbox), which is byte-identical to the native run — the exact cross-language
@@ -25,28 +24,20 @@ golden check.
 ## Install
 
 ```bash
-npm install wickra-verify-wasm
+npm install wickra-verify-wasm     # wasm-pack's bundler build, for Vite or webpack
 ```
 
 ### Building from this repository (contributors)
 
 ```sh
-wasm-pack build --target web      # for browsers / bundlers
+wasm-pack build --target web      # a page without a bundler; await init() before the first call
 wasm-pack build --target nodejs   # for Node.js
 ```
 
-The `pkg/` output (the `.wasm` binary plus the JS glue and TypeScript types) is
-generated, not committed.
-
 ## Quick start
 
-Everything goes through a `Verifier` driven by JSON commands — the same command
-protocol every Wickra binding shares.
-
 ```js
-import init, { Verifier } from "wickra-verify-wasm";
-
-await init(); // load the .wasm module (web target)
+import { Verifier } from "wickra-verify-wasm";
 
 const verifier = new Verifier(); // default tolerances; new Verifier('{"atol":1e-9,"rtol":1e-6}') to override
 
@@ -62,39 +53,23 @@ console.log(verdict.matches ? "VERIFIED" : verdict.mismatches);
 
 ### Commands
 
-| `cmd`          | Payload            | Response                                |
-|----------------|--------------------|-----------------------------------------|
-| `verify`       | `{claim, data?}`   | the full `Verdict`                      |
-| `explain`      | `{verdict}`        | `{ok:true,text:...}`                    |
-| `canonicalize` | `{value}`          | `{ok:true,canonical:...}`              |
-| `version`      | —                  | `{version:...,engine_version:...}`     |
-
-For `files`-kind claims, supply the candle data under a top-level `data` key;
-`inline` claims carry their data already.
-
-Domain errors (a bad claim, an unknown command) come back in-band as
-`{ok:false,error:...}`; a malformed command envelope throws a JS error.
+To show a visitor why a report fell, send the verdict on to `explain` and put its `text`
+on the page. The fields of all four commands:
+[VERDICT.md](https://github.com/wickra-lib/wickra-verify/blob/main/docs/VERDICT.md#the-commands-of-a-verifier).
+A command that is no JSON throws, everything else answers, `{ok: false, error}`
+included. Free the verifier with `verifier.free()` when the page no longer needs it.
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of wasm-bindgen, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-verify/blob/main/BENCHMARKS.md).
+There is no figure for a browser yet. The native build needs about 2.8 ms for 200 bars
+and 12 ms for 1 000; expect more here, and run a long claim in a Web Worker
+([BENCHMARKS.md](https://github.com/wickra-lib/wickra-verify/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-verify>
-- **Docs** (guides, spec reference, cookbook): <https://verify.wickra.org>
-- **Runnable example:** [`examples/wasm/`](https://github.com/wickra-lib/wickra-verify/tree/main/examples/wasm)
-
-Wickra Verify ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **WebAssembly API page:** <https://verify.wickra.org/api/wasm>
+- **A page that does it:** [`examples/wasm/`](https://github.com/wickra-lib/wickra-verify/tree/main/examples/wasm)
+- **Why the browser cannot disagree with Rust:** [DETERMINISM.md](https://github.com/wickra-lib/wickra-verify/blob/main/docs/DETERMINISM.md)
 
 ## Security
 

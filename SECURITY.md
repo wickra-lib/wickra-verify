@@ -10,25 +10,39 @@ the asset and trust-boundary breakdown.
 
 ## Supported versions
 
-This project is pre-1.0 (alpha). Security fixes are applied to the latest
-released version, `0.2.3`, only; please upgrade to the newest release before
-reporting an issue.
+Security fixes are applied to the latest released version, `0.2.4`, only; please
+upgrade to the newest release before reporting an issue.
 
 | Version | Supported |
 |---------|-----------|
-| 0.2.3 (latest) | ✅ |
-| < 0.2.3 | ❌ |
+| 0.2.4 (latest) | ✅ |
+| < 0.2.4 | ❌ |
 
 ## Reporting a vulnerability
 
 Please report suspected vulnerabilities privately via GitHub's
 [security advisories](https://github.com/wickra-lib/wickra-verify/security/advisories/new)
-form rather than a public issue. We aim to acknowledge within 72 hours.
+form rather than a public issue. An acknowledgement follows
+within 5 working days.
 
 Because the entire product value is **determinism**, a report that a given
 `(spec, data)` yields a **different `report_hash` across two languages or two
 runs** is treated as a security-class defect: it breaks the verifiability
 guarantee. Please include the spec, the data, and both hashes.
+
+## Verifying the verifier
+
+Before you trust its verdicts, check that your copy of the tool is the one this
+repository built. Crates, wheels, sdist, NuGet package, jar and C ABI archives carry a
+provenance attestation:
+
+```bash
+gh attestation verify <file> --repo wickra-lib/wickra-verify
+```
+
+What the answer has to say, how the npm packages and the signed tag are checked, and
+how dependencies get in, is on
+[Releases and supply chain](https://docs.wickra.org/Releases-and-Supply-Chain).
 
 ## Scope
 

@@ -13,24 +13,20 @@
 
 **Part of the [Wickra ecosystem](https://github.com/wickra-lib) — for Python. `pip install wickra-verify` — prebuilt wheels for Linux, macOS and Windows, nothing to compile.**
 
-Recompute a claimed backtest report with the deterministic Wickra engine and
-confirm or refute it, field by field. A doctored `claimed_report` cannot pass,
-because verification recomputes rather than trusting the supplied numbers.
+Somebody shows you a backtest with a Sharpe of 3. With their strategy, their candles and
+their report this package runs the backtest again and lists every figure that is not
+what they say.
 
 ## Install
 
 ```bash
-pip install wickra-verify
+pip install wickra-verify     # CPython 3.9 or newer, no dependencies
 ```
-
-Pre-built wheels ship for Linux, macOS and Windows — there is nothing to
-compile and no C library to track down.
 
 ## Quick start
 
-Everything goes through a `Verifier` driven by JSON commands — the same command
-protocol every Wickra binding shares, so this Python front-end drives the exact
-same core as the native CLI.
+Fill in the three `...` with what you were given; candles are dicts with `time`, `open`,
+`high`, `low`, `close` and `volume`:
 
 ```python
 import json
@@ -54,39 +50,23 @@ else:
 
 ### Commands
 
-| `cmd`          | Payload                     | Response                                  |
-|----------------|-----------------------------|-------------------------------------------|
-| `verify`       | `{claim, data?}`            | the full `Verdict`                        |
-| `explain`      | `{verdict}`                 | `{"ok":true,"text":...}`                  |
-| `canonicalize` | `{value}`                   | `{"ok":true,"canonical":...}`             |
-| `version`      | —                           | `{"version":...,"engine_version":...}`    |
-
-For `files`-kind claims, supply the candle data under a top-level `data` key
-(`{symbol: [candle, ...]}`); `inline` claims carry their data already.
-
-Domain errors (a bad claim, an unknown command) come back in-band as
-`{"ok":false,"error":...}`. A malformed command envelope raises `ValueError`.
+`verify`, `explain`, `canonicalize` and `version`, each with its fields, are in
+[VERDICT.md](https://github.com/wickra-lib/wickra-verify/blob/main/docs/VERDICT.md#the-commands-of-a-verifier).
+`explain` turns a verdict into two lines you can `print` as they are. A command that is
+not JSON raises `ValueError`; a claim that cannot be judged comes back as a dict with
+`"ok": False`, so test for that before you read `matches`.
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of PyO3, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-verify/blob/main/BENCHMARKS.md).
+A year of hourly candles is about 8 800 bars. `verify` needs some 79 ms for 5 000 bars
+with two indicators, and most of it is the backtest, not the check
+([BENCHMARKS.md](https://github.com/wickra-lib/wickra-verify/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-verify>
-- **Docs** (guides, spec reference, cookbook): <https://verify.wickra.org>
-- **Runnable example:** [`examples/python/`](https://github.com/wickra-lib/wickra-verify/tree/main/examples/python)
-
-Wickra Verify ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **Python API page:** <https://verify.wickra.org/api/python>
+- **Example:** [`examples/python/verify.py`](https://github.com/wickra-lib/wickra-verify/blob/main/examples/python/verify.py)
+- **What a claim may contain:** [CLAIM_FORMAT.md](https://github.com/wickra-lib/wickra-verify/blob/main/docs/CLAIM_FORMAT.md)
 
 ## Security
 

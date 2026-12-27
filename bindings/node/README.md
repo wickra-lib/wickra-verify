@@ -13,23 +13,15 @@
 
 **Part of the [Wickra ecosystem](https://github.com/wickra-lib) — for Node.js. `npm install wickra-verify` — prebuilt native binary, no system dependencies.**
 
-Recompute a claimed backtest report with the deterministic Wickra engine and
-confirm or refute it, field by field. A doctored `claimed_report` cannot pass,
-because verification recomputes rather than trusting the supplied numbers. The
-native core is Rust, bound via [napi-rs].
+For a server that accepts backtests from strangers, a leaderboard or a marketplace for
+strategies: check each report before you publish it. The addon runs the backtest again
+and names every figure that does not come out.
 
 ## Install
 
 ```bash
-npm install wickra-verify
+npm install wickra-verify     # Node.js 22 or newer; x64 and arm64 on Linux, macOS and Windows
 ```
-
-The native addon ships as a prebuilt binary per platform (Linux, macOS,
-Windows — x64 and arm64), selected automatically through optional
-dependencies. There is nothing to compile.
-
-The correct prebuilt native binding is pulled in automatically as an optional
-dependency for your platform.
 
 ### Building from this repository (contributors)
 
@@ -43,9 +35,7 @@ npm test
 
 ## Quick start
 
-Everything goes through a `Verifier` driven by JSON commands — the same command
-protocol every Wickra binding shares, so this Node front-end drives the exact
-same core as the native CLI.
+One `Verifier` serves all requests, since it keeps nothing between two claims:
 
 ```js
 const { Verifier } = require("wickra-verify");
@@ -70,39 +60,23 @@ if (verdict.matches) {
 
 ### Commands
 
-| `cmd`          | Payload            | Response                                |
-|----------------|--------------------|-----------------------------------------|
-| `verify`       | `{claim, data?}`   | the full `Verdict`                      |
-| `explain`      | `{verdict}`        | `{ok:true,text:...}`                    |
-| `canonicalize` | `{value}`          | `{ok:true,canonical:...}`              |
-| `version`      | —                  | `{version:...,engine_version:...}`     |
-
-For `files`-kind claims, supply the candle data under a top-level `data` key
-(`{symbol: [candle, ...]}`); `inline` claims carry their data already.
-
-Domain errors (a bad claim, an unknown command) come back in-band as
-`{ok:false,error:...}`. A malformed command envelope throws.
+Take the candles from your own source, not from the claimant: send a claim of kind
+`files` and put them into `data`. That and the other three commands are described in
+[VERDICT.md](https://github.com/wickra-lib/wickra-verify/blob/main/docs/VERDICT.md#the-commands-of-a-verifier).
+`command` throws on a string that is no command. An uploaded strategy the engine cannot
+run does not throw, it answers `ok: false`.
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of napi-rs, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
+`command` is synchronous: a claim over 1 000 bars holds the event loop for about 12 ms,
+one over 5 000 bars for about 79. Put larger ones into a worker thread. Figures from
 [BENCHMARKS.md](https://github.com/wickra-lib/wickra-verify/blob/main/BENCHMARKS.md).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-verify>
-- **Docs** (guides, spec reference, cookbook): <https://verify.wickra.org>
-- **Runnable example:** [`examples/node/`](https://github.com/wickra-lib/wickra-verify/tree/main/examples/node)
-
-Wickra Verify ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **Node.js API page:** <https://verify.wickra.org/api/node>
+- **Example:** [`examples/node/verify.js`](https://github.com/wickra-lib/wickra-verify/blob/main/examples/node/verify.js)
+- **Letting a CI job refuse a claim:** [Cookbook.md](https://github.com/wickra-lib/wickra-verify/blob/main/docs/Cookbook.md)
 
 ## Security
 

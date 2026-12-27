@@ -67,8 +67,8 @@ wickra-verify --claim claim.json --data candles/ --atol 1e-6 --rtol 1e-4
 
 ## Check what a report canonicalizes to
 
-```bash
-echo '{"cmd":"canonicalize","value":{"b":2,"a":1}}' | wickra-verify-repl   # (illustrative)
+```python
+Verifier().command('{"cmd":"canonicalize","value":{"b":2,"a":1}}')
 ```
 
 or in Rust: `wickra_verify_core::canonicalize(&value)?`. Same bytes the hash is taken

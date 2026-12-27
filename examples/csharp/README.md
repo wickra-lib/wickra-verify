@@ -1,15 +1,14 @@
 # Wickra Verify examples — C#
 
-Runnable C# examples for the [Wickra Verify C# binding](../../bindings/csharp). The binding consumes the C ABI
-library through P/Invoke, so build it once before running anything:
+`Verify/Program.cs` accuses itself: it claims a backtest paid 99 999 in fees and lets
+the [C# binding](../../bindings/csharp) find out that it did not. The verifier it loads
+comes out of your checkout:
 
 ```bash
 cargo build -p wickra-verify-c --release
 ```
 
 ## Run
-
-As the CI examples job runs it, from the repository root:
 
 ```bash
 dotnet run --project examples/csharp/Verify
@@ -19,4 +18,4 @@ dotnet run --project examples/csharp/Verify
 
 | Example | What it does |
 |---------|--------------|
-| `Verify/Program.cs` | A runnable .NET example: submit a claim whose report has been doctored and assert the binding refutes it. |
+| `Verify/Program.cs` | Ends with `doctored claim: REFUTED`; CI looks for that line. |
