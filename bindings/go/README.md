@@ -76,8 +76,9 @@ broke; unmarshal `out` and look at `matches`, and at `ok` when there is no `matc
 
 ## Benchmark
 
-Ten indicators instead of two take a claim over 5 000 bars from 79 to 89 ms: the bars
-decide, not the size of the strategy. More in
+Ten indicators instead of two take a claim over 5 000 bars from 79 to 89 ms in the core:
+the bars decide, not the size of the strategy. `Command` needs twice that, because it asks
+for the length of the verdict before it fetches it. More in
 [BENCHMARKS.md](https://github.com/wickra-lib/wickra-verify/blob/main/BENCHMARKS.md).
 
 ## Documentation

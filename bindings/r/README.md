@@ -60,8 +60,9 @@ the string, as `"ok":false`.
 
 ## Benchmark
 
-Twenty years of daily prices are about 5 000 bars, and a claim over them is judged in
-some 79 ms, 89 with ten indicators
+Twenty years of daily prices are about 5 000 bars, and the core judges a claim over them
+in some 79 ms, 89 with ten indicators. The package has it done twice per call, the first
+time only to size the string, so expect double
 ([BENCHMARKS.md](https://github.com/wickra-lib/wickra-verify/blob/main/BENCHMARKS.md)).
 
 ## Documentation

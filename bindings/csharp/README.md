@@ -69,8 +69,9 @@ instead: the claim could not be judged.
 
 ## Benchmark
 
-12 ms for a claim over 1 000 bars, so a few hundred claims fit into a minute-long test
-run on one thread. Longer histories cost in proportion:
+The core judges a claim over 1 000 bars in 12 ms. `Command` runs it twice, the first time
+to learn how long the answer is, so count 24: some 2 500 claims a minute on one thread.
+Longer histories cost in proportion:
 [BENCHMARKS.md](https://github.com/wickra-lib/wickra-verify/blob/main/BENCHMARKS.md).
 
 ## Documentation

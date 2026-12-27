@@ -79,8 +79,10 @@ false claim. The remaining commands and the `data` field are in
 
 ## Benchmark
 
-From 200 to 5 000 bars, 25 times the data, a verdict takes 28 times as long: 2.8 ms and
-79 ms. Comparing the reports is under a millisecond of either
+From 200 to 5 000 bars, 25 times the data, a verdict takes the core 28 times as long:
+2.8 ms and 79 ms. Comparing the reports is under a millisecond of either. `command` makes
+two passes, one for the length of the string and one for the string itself, and so takes
+twice these times
 ([BENCHMARKS.md](https://github.com/wickra-lib/wickra-verify/blob/main/BENCHMARKS.md)).
 
 ## Documentation
