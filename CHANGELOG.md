@@ -13,6 +13,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   which first downloads maven-help-plugin from Central; under Central's
   throttling (429) that download failed a release's Maven job. The version is
   now read from `bindings/java/pom.xml` directly.
+- **The READMEs say what this repository has.** The packages are on the registries; the
+  C# namespace is `Wickra.Verify`; the command line tool is the crate
+  `wickra-verify-cli`; the npm WebAssembly package is wasm-pack's bundler build without
+  `init()`, and its example page loads the module from `examples/wasm/pkg`.
+  `docs/VERDICT.md` describes the four commands of a `Verifier` and where the
+  tolerances can be set.
+- **Dependency updates from Dependabot (#151-#153):** `@napi-rs/cli` 3.11.1 in the
+  Node.js lock file, `Microsoft.NET.Test.Sdk` 18.12.0 and thirteen GitHub Actions.
+
+### Security
+
+- **`Cargo.lock` takes `serde_json` 1.0.157, `serde` 1.0.230 and
+  `pin-project-lite` 0.2.19:** `cargo deny check` failed on the advisories of
+  `serde_json` 1.0.154 (RUSTSEC-2026-0649, -0650, -0659) and on the yanked
+  `serde` 1.0.229.
 
 ## [0.2.3] - 2026-11-27
 
