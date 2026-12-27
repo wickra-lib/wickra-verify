@@ -76,7 +76,7 @@ cargo run -p wickra-verify-cli -- \
 
 ## Status
 
-**0.2.3 — the current release.** It is on every registry named under
+**0.2.4 — the current release.** It is on every registry named under
 [Use in any language](#use-in-any-language); the command line tool comes with
 `cargo install wickra-verify-cli`. What is planned stands in [ROADMAP.md](ROADMAP.md).
 

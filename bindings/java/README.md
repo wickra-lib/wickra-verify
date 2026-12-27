@@ -30,14 +30,14 @@ Maven:
 <dependency>
   <groupId>org.wickra</groupId>
   <artifactId>wickra-verify</artifactId>
-  <version>0.2.3</version>
+  <version>0.2.4</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("org.wickra:wickra-verify:0.2.3")
+implementation("org.wickra:wickra-verify:0.2.4")
 ```
 
 The jar holds the verifier for every platform and unpacks yours when it is first used.
