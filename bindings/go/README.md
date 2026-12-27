@@ -13,49 +13,31 @@
 
 **Part of the [Wickra ecosystem](https://github.com/wickra-lib) — for Go. `go get github.com/wickra-lib/wickra-verify-go` — over the C ABI via cgo, prebuilt library bundled in the module.**
 
-Recompute a claimed backtest report with the deterministic Wickra engine and
-confirm or refute it, from Go over the C ABI hub (cgo). A doctored
-`claimed_report` cannot pass, because verification recomputes rather than
-trusting the supplied numbers.
+Turn "trust me, it made 40 percent" into a test: strategy, candles and claimed report go
+in, and what comes out is either agreement or the figures that were made up.
 
 ## Install
 
-Use the published **`wickra-verify-go`** module, which bundles the prebuilt C ABI
-library for every platform, so `go get` + `go build` works with no extra steps
-(a C compiler is still required, as the binding uses cgo):
-
 ```bash
-go get github.com/wickra-lib/wickra-verify-go
+go get github.com/wickra-lib/wickra-verify-go     # needs cgo and a C compiler
 ```
 
-`wickra-verify-go` is generated from this directory by the release pipeline: it mirrors
-the Go sources, the vendored C ABI header (`include/wickra_verify.h`) and the prebuilt
-libraries under `lib/<goos>_<goarch>/`. On Linux/macOS the library path is baked
-in via rpath; on Windows the DLL must be discoverable at run time (next to the
-executable or on `PATH`).
-
-The binding links the prebuilt C ABI library, staged per platform under
-`lib/<goos>_<goarch>/`, with the header vendored under `include/`. Building from
-source requires a C toolchain (cgo) and the staged native library.
+The verifier for each platform is in the module. A program built for Windows needs
+`wickra_verify.dll` beside it or on `PATH`; on Linux and macOS the path is linked in.
 
 ### Building from this repository (contributors)
 
-This `bindings/go` directory is the development source. To build it directly,
-compile the C ABI and stage the library into the per-platform directory cgo
-links against:
-
 ```bash
 cargo build -p wickra-verify-c --release
-mkdir -p bindings/go/lib/linux_amd64
+mkdir -p bindings/go/lib/linux_amd64      # the directory of your GOOS_GOARCH
 cp target/release/libwickra_verify.so bindings/go/lib/linux_amd64/
+cd bindings/go && go test ./...           # with the library on the loader path
 ```
-
-Then, with the library on the loader path, run `go test ./...` from this directory.
 
 ## Quick start
 
-Everything goes through a `Verifier` driven by JSON commands — the same command
-protocol every Wickra binding shares.
+`strategySpec`, `data` and `report` can be `json.RawMessage` straight out of the files
+you were sent:
 
 ```go
 package main
@@ -87,40 +69,22 @@ func main() {
 
 ### Commands
 
-| `cmd`          | Payload            | Response                                |
-|----------------|--------------------|-----------------------------------------|
-| `verify`       | `{claim, data?}`   | the full `Verdict`                      |
-| `explain`      | `{verdict}`        | `{ok:true,text:...}`                    |
-| `canonicalize` | `{value}`          | `{ok:true,canonical:...}`              |
-| `version`      | —                  | `{version:...,engine_version:...}`     |
-
-For `files`-kind claims, supply the candle data under a top-level `data` key;
-`inline` claims carry their data already.
-
-Domain errors (a bad claim, an unknown command) come back in-band as
-`{ok:false,error:...}`; only null/UTF-8/panic conditions produce a Go `error`.
+A refuted claim is not an `error` in Go's sense. `err` is set only when the call itself
+broke; unmarshal `out` and look at `matches`, and at `ok` when there is no `matches`.
+`explain`, `canonicalize`, `version` and the `data` of a claim without candles:
+[VERDICT.md](https://github.com/wickra-lib/wickra-verify/blob/main/docs/VERDICT.md#the-commands-of-a-verifier).
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of cgo over the C ABI, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
+Ten indicators instead of two take a claim over 5 000 bars from 79 to 89 ms: the bars
+decide, not the size of the strategy. More in
 [BENCHMARKS.md](https://github.com/wickra-lib/wickra-verify/blob/main/BENCHMARKS.md).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-verify>
-- **Docs** (guides, spec reference, cookbook): <https://verify.wickra.org>
 - **Go API page:** <https://verify.wickra.org/api/go>
-- **Runnable example:** [`examples/go/`](https://github.com/wickra-lib/wickra-verify/tree/main/examples/go)
-
-Wickra Verify ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **Example:** [`examples/go/verify.go`](https://github.com/wickra-lib/wickra-verify/blob/main/examples/go/verify.go)
+- **Claims to test against,** one honest and four not: [`golden/`](https://github.com/wickra-lib/wickra-verify/tree/main/golden)
 
 ## Security
 

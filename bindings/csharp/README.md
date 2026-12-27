@@ -13,79 +13,71 @@
 
 **Part of the [Wickra ecosystem](https://github.com/wickra-lib) — for C#. `dotnet add package Wickra.Verify` — prebuilt native library, no system dependencies.**
 
-The wickra-verify core for .NET, over the C ABI via P/Invoke. The native library ships
-inside the NuGet package for every supported runtime identifier, so there is
-nothing to install alongside it.
+Ask .NET whether a strategy vendor's report is what their own strategy yields on the
+candles they name: `true`, or the list of figures that are off.
 
 ## Install
 
 ```bash
-dotnet add package Wickra.Verify
-```
-
-The native library ships prebuilt per platform under `runtimes/<rid>/native/`,
-selected automatically. There is nothing to compile. Targets .NET 8 and later.
-
-```sh
-dotnet add package WickraVerify
+dotnet add package Wickra.Verify     # .NET 8 or later; the namespace has the same name
 ```
 
 ### Building from this repository (contributors)
 
-Requires the .NET SDK and a Rust toolchain:
-
 ```sh
-cargo build -p wickra-verify-c --release
+cargo build -p wickra-verify-c --release     # the tests load it from target/release
 dotnet test bindings/csharp
 ```
 
-The test project resolves the freshly built native library from `target/release`.
-
 ## Quick start
 
-The binding is a thin, faithful surface over the same command boundary every
-other binding drives, so a request built here produces the same canonical bytes
-it would in Rust, Python or Go.
+`claimJson` is the claim as you received it, a file for instance:
 
 ```csharp
-using WickraVerify;
+using System.Text.Json;
+using Wickra.Verify;
 
-using var handle = new Verifier();
-string response = handle.Command("""{"cmd":"version"}""");
-Console.WriteLine(response);
+string claimJson = File.ReadAllText("claim.json");
+
+using var verifier = new Verifier();
+string answer = verifier.Command($$"""{"cmd":"verify","claim":{{claimJson}}}""");
+
+using var verdict = JsonDocument.Parse(answer);
+if (verdict.RootElement.GetProperty("matches").GetBoolean())
+{
+    Console.WriteLine("verified");
+}
+else
+{
+    foreach (var m in verdict.RootElement.GetProperty("mismatches").EnumerateArray())
+    {
+        Console.WriteLine($"{m.GetProperty("field")}: claimed {m.GetProperty("claimed")}, actual {m.GetProperty("actual")}");
+    }
+}
 ```
 
-`Verifier` owns a native handle and implements `IDisposable`; the `using` above is
-what releases it. Dropping the reference without disposing leaks the handle
-until the finalizer runs.
+This takes a claim with its candles inside (`inline`). For the other kind add
+`"data":{...}` beside `"claim"`, as in
+[VERDICT.md](https://github.com/wickra-lib/wickra-verify/blob/main/docs/VERDICT.md#the-commands-of-a-verifier),
+which also has the other commands. An answer without `matches` has `ok` and `error`
+instead: the claim could not be judged.
 
 ### What travels with the package
 
-The managed assembly, the native C ABI library for each supported runtime
-identifier, and both licence texts. The package declares `MIT OR Apache-2.0`
-and carries `LICENSE-MIT` and `LICENSE-APACHE` to match.
+`Wickra.Verify.dll` and, under `runtimes/<rid>/native/`, the verifier for each platform;
+.NET picks the right one at run time.
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of `[LibraryImport]` P/Invoke over the C ABI, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
+12 ms for a claim over 1 000 bars, so a few hundred claims fit into a minute-long test
+run on one thread. Longer histories cost in proportion:
 [BENCHMARKS.md](https://github.com/wickra-lib/wickra-verify/blob/main/BENCHMARKS.md).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-verify>
-- **Docs** (guides, spec reference, cookbook): <https://verify.wickra.org>
 - **C# API page:** <https://verify.wickra.org/api/csharp>
-- **Runnable example:** [`examples/csharp/`](https://github.com/wickra-lib/wickra-verify/tree/main/examples/csharp)
-
-Wickra Verify ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **Example:** [`examples/csharp/Verify/Program.cs`](https://github.com/wickra-lib/wickra-verify/blob/main/examples/csharp/Verify/Program.cs)
+- **How close is close enough:** [VERDICT.md, Tolerance](https://github.com/wickra-lib/wickra-verify/blob/main/docs/VERDICT.md#tolerance)
 
 ## Security
 

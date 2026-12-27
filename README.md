@@ -28,16 +28,12 @@
 get a deterministic verdict — confirmed or refuted — that anyone can recompute in
 ten languages.**
 
-> **▶ Live demos:** the backtester compiled to WebAssembly, an equity curve building bar by bar — **[backtest-live.wickra.org](https://backtest-live.wickra.org)**;
-> one StrategySpec side by side in Python, Rust, JS and Go — **[playground.wickra.org](https://playground.wickra.org)**;
-> all 515 indicators of the core over a real Binance feed — **[live.wickra.org](https://live.wickra.org)**. Zero backend, all of them.
-
 **Part of the [Wickra ecosystem](https://github.com/wickra-lib).** Built on the
 same deterministic backtest engine and ten-language binding surface as
 [wickra-backtest](https://github.com/wickra-lib/wickra-backtest),
 [wickra-proof](https://github.com/wickra-lib/wickra-proof) and the rest.
 
-**Site:** [verify.wickra.org](https://verify.wickra.org) — install per language, API pages, benchmarks · **Core docs:** [docs.wickra.org](https://docs.wickra.org) — the indicator catalogue the products share.
+How a claim is written and checked in your language is on **[verify.wickra.org](https://verify.wickra.org)**; what an indicator in a claimed strategy computes, on [docs.wickra.org](https://docs.wickra.org/Indicators-Overview).
 
 `wickra-verify` takes a **claim** — a strategy spec, the candle data it was run
 over, and the `BacktestReport` someone says that run produced — and **recomputes
@@ -73,18 +69,16 @@ The same call from the command line, against the doctored claim shipped in
 `examples/data` (exit 2 = refuted, which is what a CI gate wants):
 
 ```bash
-cargo run -p wickra-verify -- \
+cargo run -p wickra-verify-cli -- \
   --claim examples/data/claims/fudged.json \
   --data examples/data/candles
 ```
 
 ## Status
 
-**0.2.3 — the current release.** The core, the CLI, all ten language bindings,
-the byte-exact golden corpus, the property + fuzz suites, the benchmarks and one
-runnable example per language are built and green across Linux, macOS and
-Windows. Packages are not yet on the registries. Track progress in
-[ROADMAP.md](ROADMAP.md).
+**0.2.3 — the current release.** It is on every registry named under
+[Use in any language](#use-in-any-language); the command line tool comes with
+`cargo install wickra-verify-cli`. What is planned stands in [ROADMAP.md](ROADMAP.md).
 
 ## Documentation
 
@@ -182,25 +176,22 @@ merged — the recomputation is the gate. Recipes in
 
 ## Use in any language
 
-The core is a JSON-over-C-ABI data API (`Verifier::command`) exposed natively in
-Rust, Python, Node.js and WASM, and over the C ABI hub in C, C++, C#, Go, Java
-and R. Every binding drives the same `verify` / `explain` / `canonicalize` /
-`version` commands and returns the core's canonical response verbatim; the
-cross-language golden tests assert byte-for-byte equality. One runnable example
-per language lives under [`examples/`](examples); per-binding quickstarts are in
-each `bindings/<lang>/README.md`.
+A `Verifier` takes one JSON command and answers with one JSON object, and the string is
+the core's own in every language: `verify`, `explain`, `canonicalize` and `version`,
+laid out in [`docs/VERDICT.md`](docs/VERDICT.md#the-commands-of-a-verifier). The
+programs under [`examples/`](examples) all submit the same doctored claim.
 
-| Language | Binding | Package |
-| -------- | ------- | ------- |
-| Rust | `wickra-verify-core` (native) | crates.io |
-| Python | PyO3 (native) | PyPI |
-| Node.js | napi (native) | npm |
-| WASM | wasm-bindgen (native) | npm |
-| C / C++ | C ABI | header + library |
-| C# | C ABI (P/Invoke) | NuGet |
-| Go | C ABI (cgo) | Go module |
-| Java | C ABI (FFM/Panama) | Maven |
-| R | C ABI (`.Call`) | R-universe |
+| Language | Package | README |
+| -------- | ------- | ------ |
+| Rust | `cargo add wickra-verify-core` | [crate](crates/wickra-verify-core) |
+| Python | `pip install wickra-verify` | [python](bindings/python/README.md) |
+| Node.js | `npm install wickra-verify` | [node](bindings/node/README.md) |
+| WASM | `npm install wickra-verify-wasm` | [wasm](bindings/wasm/README.md) |
+| C / C++ | header and library from the [releases](https://github.com/wickra-lib/wickra-verify/releases) | [c](bindings/c/README.md) |
+| C# | `dotnet add package Wickra.Verify` | [csharp](bindings/csharp/README.md) |
+| Go | `go get github.com/wickra-lib/wickra-verify-go` | [go](bindings/go/README.md) |
+| Java | `org.wickra:wickra-verify` | [java](bindings/java/README.md) |
+| R | `wickraverify` from R-universe | [r](bindings/r/README.md) |
 
 ## Project layout
 
@@ -234,9 +225,8 @@ Run the suites with the commands in
   the engine-version pin. The golden fixtures in `golden/` are the anchor: the
   same `(spec, data)` pair must fold to the same canonical bytes and the same
   blake3 hash here as in every binding.
-- **Every binding** asserts the *same* golden bytes. That is the whole
-  cross-language claim, so it is checked the same way in each one rather than
-  approximated per language: Python with pytest, Node with `node --test`, WASM
+- **Every binding** judges the five claims of [`golden/`](golden), one honest and four
+  doctored, and must return the stored verdicts to the byte: Python with pytest, Node with `node --test`, WASM
   with `wasm-bindgen-test`, C and C++ through `ctest`, C# with `dotnet test`,
   Go with `go test`, Java with JUnit, and R with the shipped `tests/smoke.R`
   plus the repository-level `tests/run_tests.R`.
@@ -255,42 +245,33 @@ compiler with CMake for the C example.
 
 ## Benchmarks
 
-Criterion benchmarks for `verify`, `compare` and `canonicalize` live in
-`crates/verify-bench`; numbers and methodology are in
-[BENCHMARKS.md](BENCHMARKS.md).
+Checking a claim costs what the backtest costs; the comparison and the hashes behind it
+stay below a millisecond. Indicative times of `verify` on a Windows x86-64 machine:
+
+| Bars | Indicators | Time |
+|-----:|-----------:|-----:|
+| 200 | 2 | ~2.8 ms |
+| 1 000 | 2 | ~12 ms |
+| 5 000 | 2 | ~79 ms |
+| 5 000 | 10 | ~89 ms |
+
+`cargo bench -p verify-bench` measures it on yours. [BENCHMARKS.md](BENCHMARKS.md) says
+what each row does.
 
 ## Ecosystem
 
-Part of the [Wickra](https://github.com/wickra-lib/wickra) family — each one a
-data-driven core with a CLI and the same ten-language binding surface:
+The recomputation is
+[**wickra-backtest**](https://github.com/wickra-lib/wickra-backtest), pinned to one
+exact release so that a verdict never depends on which engine happens to be installed.
+What to use when a claim is not the whole story:
 
-- [**wickra**](https://github.com/wickra-lib/wickra) — main library (Rust core + Python / Node.js / WASM bindings + a C ABI for C / C++ / C# / Go / Java / R)
-- [**wickra-playground**](https://github.com/wickra-lib/wickra-playground) — a polyglot strategy playground: one StrategySpec live side by side in Python, Rust, JS and Go, entirely in the browser
-- [**wickra-exchange**](https://github.com/wickra-lib/wickra-exchange) — unified market-data + execution across ten crypto exchanges
-- [**wickra-backtest**](https://github.com/wickra-lib/wickra-backtest) — event-driven backtester over the Wickra core
-- [**wickra-terminal**](https://github.com/wickra-lib/wickra-terminal) — the trading terminal: a TUI and a browser renderer over the stack
-- [**wickra-screener**](https://github.com/wickra-lib/wickra-screener) — parallel multi-symbol screening over 495 streaming indicators
-- [**wickra-radar**](https://github.com/wickra-lib/wickra-radar) — perp-universe alert radar: OI delta, funding flip, book imbalance, liquidation clusters, OI/price divergence
-- [**wickra-copilot**](https://github.com/wickra-lib/wickra-copilot) — local market copilot grounded in real order-book, liquidation and funding microstructure
-- [**wickra-shazam**](https://github.com/wickra-lib/wickra-shazam) — match an asset's current microstructure fingerprint against its entire history
-- [**wickra-benchmark**](https://github.com/wickra-lib/wickra-benchmark) — reproducible, golden-verified benchmark suite — recompute any (strategy, dataset, report) in ten languages and confirm it byte-for-byte
-- [**wickra-strategy-ci**](https://github.com/wickra-lib/wickra-strategy-ci) — Jest for trading strategies: golden-pin the report, catch regressions in CI, property-test against fuzzed data
-- [**wickra-verify**](https://github.com/wickra-lib/wickra-verify) — confirm or refute a claimed backtest report against its strategy and data, in ten languages
-- [**wickra-proof**](https://github.com/wickra-lib/wickra-proof) — Proof-of-Backtest: deterministic (spec, data) → report + blake3 hash, recomputable byte-for-byte in ten languages
-- [**wickra-zk**](https://github.com/wickra-lib/wickra-zk) — prove a backtest zero-knowledge — on-chain-verifiable performance without revealing the data or the strategy
-- [**wickra-impact**](https://github.com/wickra-lib/wickra-impact) — the backtester that knows you would have moved the market: agent-based fills on the real historical L2 order book
-- [**wickra-darwin**](https://github.com/wickra-lib/wickra-darwin) — evolutionary strategy search at millions of backtests per second, mutating and crossing JSON specs across the 495-indicator space
-- [**wickra-gym**](https://github.com/wickra-lib/wickra-gym) — a Gymnasium-compatible, microstructure-aware backtest environment with O(1) steps for deterministic RL rollouts
-- [**wickra-feature-store**](https://github.com/wickra-lib/wickra-feature-store) — OHLCV and microstructure streams into ML-ready feature matrices over 495 O(1) streaming indicators
-- [**wickra-genome**](https://github.com/wickra-lib/wickra-genome) — a vector database of the whole market: every asset a 495-dim live vector, for similarity search, clustering and anomaly detection
-- [**wickra-timemachine**](https://github.com/wickra-lib/wickra-timemachine) — scrub the whole market like a video — every symbol, full order book, rewound to any moment via deterministic re-fold
-- [**wickra-synth**](https://github.com/wickra-lib/wickra-synth) — deterministic synthetic market microstructure: OHLCV, order book, trades and funding from a single seed
-- [**wickra-compile**](https://github.com/wickra-lib/wickra-compile) — compile a strategy spec into a standalone deployable: a WASM module, a self-contained binary, or a `no_std` artifact
-- [**wickra-embed**](https://github.com/wickra-lib/wickra-embed) — allocation-free, `no_std` streaming indicators for bare-metal and HFT, byte-for-byte identical to the core
-- [**wickra-pico**](https://github.com/wickra-lib/wickra-pico) — the O(1) indicator core running bare-metal on a $5 Raspberry Pi Pico — the LED blinks on the EMA cross
+- [**wickra-proof**](https://github.com/wickra-lib/wickra-proof) — publish your own
+  backtest with a hash others can recompute, instead of judging theirs. The input hash
+  is the same in both.
+- [**wickra-zk**](https://github.com/wickra-lib/wickra-zk) — convince somebody of the
+  result while the strategy and the candles stay with you.
 
-Docs at [docs.wickra.org](https://docs.wickra.org); the marketing site and
-in-browser demo at [wickra.org](https://wickra.org).
+Everything else from Wickra is at [github.com/wickra-lib](https://github.com/wickra-lib).
 
 ## Contributing
 

@@ -13,27 +13,25 @@
 
 **Part of the [Wickra ecosystem](https://github.com/wickra-lib) — for C / C++. `cargo build -p wickra-verify-c --release` — a prebuilt shared/static library plus a generated `wickra_verify.h`, no system dependencies.**
 
-The C ABI is the hub every C-capable language (C, C++, C#, Go, Java, R) links
-against. It exposes `wickra-verify-core` as a tiny, JSON-shaped surface built as both a
-`cdylib` (dynamic library) and a `staticlib`.
+A backtest report is only text until somebody has recomputed it. Four functions do that
+from C or C++: claim in, verdict out, both as JSON.
 
 ## Install
 
-Grab the prebuilt header + library for your platform from the
-[GitHub releases](https://github.com/wickra-lib/wickra-verify/releases) — each archive
-has `wickra_verify.h`, the C++ wrapper where the binding ships one, and the shared/static
-library — or build from source:
-
 ```bash
+# wickra-verify-c-<target>.tar.gz with header, shared and static library:
+#   https://github.com/wickra-lib/wickra-verify/releases
+# or from a checkout, into target/release/:
 cargo build -p wickra-verify-c --release
-# -> target/release/libwickra_verify.{so,dylib} or wickra_verify.dll (+ import lib) + a staticlib
 ```
 
-Then compile against the header and link the library.
+C++ users take
+[`wickra_verify.hpp`](https://github.com/wickra-lib/wickra-verify/blob/main/bindings/c/include/wickra_verify.hpp)
+from the repository as well; the archives do not have it.
 
 ## Quick start
 
-[`examples/c/verify.c`](https://github.com/wickra-lib/wickra-verify/blob/main/examples/c/verify.c) is the runnable example the CI smoke job executes; in full:
+[`examples/c/verify.c`](https://github.com/wickra-lib/wickra-verify/blob/main/examples/c/verify.c) claims fees of 99 999 and has itself refuted:
 
 ```c
 /* A minimal C example: submit a claim to the wickra-verify C ABI whose report
@@ -152,73 +150,40 @@ int32_t       wickra_verify_command(WickraVerify *handle,
 const char   *wickra_verify_version(void);
 ```
 
-- **`wickra_verify_new`** creates a verifier handle with the default tolerances.
-  Never fails.
-- **`wickra_verify_free`** destroys a handle (null is a no-op).
-- **`wickra_verify_command`** applies a command JSON and writes the response JSON
-  into the caller's buffer using a length-out protocol (below).
-- **`wickra_verify_version`** returns a static, NUL-terminated version string
-  (do not free).
+A handle compares with `atol` 1e-9 and `rtol` 1e-6, the only tolerances this ABI has.
+Freeing `NULL` is allowed; the version string is not yours to free. The answer goes into
+memory of yours:
 
-### Command / response protocol
+```c
+int32_t len = wickra_verify_command(v, cmd, NULL, 0);        /* length without the NUL */
+char *verdict = malloc((size_t)len + 1);
+wickra_verify_command(v, cmd, verdict, (size_t)len + 1);     /* a large enough buffer needs this call only */
+/* len < 0: -1 a null pointer, -2 cmd is not UTF-8, -3 a panic was caught */
+```
 
-Everything goes through `wickra_verify_command`. Commands are JSON objects with a
-`"cmd"` field: `verify`, `explain`, `canonicalize`, `version`. Responses are
-JSON, e.g. the full `Verdict` for `verify`, `{"ok":true,"text":...}` for
-`explain`.
-
-The response is returned via a caller-owned buffer with a length-out protocol —
-the callee never allocates memory the caller must free:
-
-1. Call with `out = NULL`, `cap = 0` to learn the response length `len`
-   (excluding the terminating NUL).
-2. Allocate `len + 1` bytes and call again; the response plus a NUL is written.
-
-Whenever `len < cap`, the response is written on that call, so a
-sufficiently-large buffer needs only one call.
-
-Return codes:
-
-| Return   | Meaning                                              |
-|----------|------------------------------------------------------|
-| `>= 0`   | Response length in bytes (excluding the NUL).        |
-| `-1`     | A required pointer (`handle` or `cmd_json`) is null. |
-| `-2`     | `cmd_json` is not valid UTF-8.                        |
-| `-3`     | A panic was caught at the boundary.                  |
-
-Domain errors (a bad claim, an unknown command) are **not** negative — they come
-back in-band as `{"ok":false,"error":...}` JSON in the buffer.
+Every call with too small a buffer has already run the backtest, so for a long claim
+start with a few kilobytes instead of asking for the length. A claim that cannot be
+judged is no negative number, it is `{"ok":false,"error":...}`. The commands themselves:
+[VERDICT.md](https://github.com/wickra-lib/wickra-verify/blob/main/docs/VERDICT.md#the-commands-of-a-verifier).
 
 ### Header generation
 
-`include/wickra_verify.h` is generated with [cbindgen] and committed; CI fails if
-it drifts from the source. Regenerate after changing the ABI:
-
 ```sh
+# after a change to the ABI; CI compares the committed header with a fresh one
 cbindgen --config cbindgen.toml --crate wickra-verify-c --output include/wickra_verify.h
 ```
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of the C ABI itself, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
+About 2.8 ms for a claim over 200 bars with two indicators, 79 ms for 5 000 bars. Asking
+for the length first doubles that. Measured on Windows x86-64 with Criterion:
 [BENCHMARKS.md](https://github.com/wickra-lib/wickra-verify/blob/main/BENCHMARKS.md).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-verify>
-- **Docs** (guides, spec reference, cookbook): <https://verify.wickra.org>
 - **C and C++ API page:** <https://verify.wickra.org/api/c>
-- **Runnable example:** [`examples/c/`](https://github.com/wickra-lib/wickra-verify/tree/main/examples/c)
-
-Wickra Verify ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **Examples:** [`verify.c` and `verify.cpp`](https://github.com/wickra-lib/wickra-verify/tree/main/examples/c)
+- **What the three hashes cover:** [CANONICALIZATION.md](https://github.com/wickra-lib/wickra-verify/blob/main/docs/CANONICALIZATION.md)
 
 ## Security
 

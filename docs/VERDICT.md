@@ -58,6 +58,26 @@ REFUTED: 1 field(s) disagree with the recomputed report (engine 0.1.0):
 An honest verdict renders `VERIFIED: claimed report matches the recomputed
 report (engine 0.1.0).`
 
+## The commands of a `Verifier`
+
+Every binding hands one JSON object to `command` and gets one back:
+
+| `cmd` | Beside it | Answer |
+|-------|-----------|--------|
+| `verify` | `claim`, and `data` for a claim of kind `files` | the `Verdict` above |
+| `explain` | `verdict` | `{"ok":true,"text":...}` |
+| `canonicalize` | `value`, any JSON | `{"ok":true,"canonical":...}` |
+| `version` | — | `{"version":...,"engine_version":...}` |
+
+`data` maps each symbol to its candles, as in
+`{"BTCUSDT":[{"time":...,"open":...,"high":...,"low":...,"close":...,"volume":...}]}`;
+an `inline` claim has them inside already. What cannot be judged, a strategy the engine
+rejects for example, is answered with `{"ok":false,"error":...}`.
+
+The tolerances are an argument of the constructor in Rust, Python, Node.js and
+WebAssembly: `Verifier('{"atol":1e-9,"rtol":1e-6}')`. The C ABI, and with it C, C++, C#,
+Go, Java and R, always uses the defaults.
+
 ## Exit codes (CLI)
 
 `wickra-verify` exits **0** when verified, **2** when refuted (a CI-friendly

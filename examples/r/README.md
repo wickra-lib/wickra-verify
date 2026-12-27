@@ -1,11 +1,13 @@
 # Wickra Verify examples — R
 
-Runnable R examples for the [Wickra Verify R binding](../../bindings/r). The package compiles a thin
-`.Call` glue layer against the C ABI library, so build the library and install
-the package first (the CI examples job does exactly this):
+`verify.R` claims fees of 99 999 for a twelve-bar backtest and stops with an error unless
+the verdict is `"matches":false`. It runs with the package from R-universe, or with the
+[one of this checkout](../../bindings/r):
 
 ```bash
 cargo build -p wickra-verify-c --release
+export WKVERIFY_INC="$PWD/bindings/c/include" WKVERIFY_LIB="$PWD/target/release"
+export LD_LIBRARY_PATH="$WKVERIFY_LIB:$LD_LIBRARY_PATH"     # on Windows: PATH
 R CMD INSTALL bindings/r
 ```
 
@@ -19,4 +21,4 @@ Rscript examples/r/verify.R
 
 | Example | What it does |
 |---------|--------------|
-| `verify.R` | A runnable R example: submit a claim whose report has been doctored and assert the binding refutes it. |
+| `verify.R` | Shows how to write candle times without R turning them into `1.7e+09`: `format(..., scientific = FALSE)`. |
